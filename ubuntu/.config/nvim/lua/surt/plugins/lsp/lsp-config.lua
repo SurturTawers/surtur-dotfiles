@@ -1,128 +1,134 @@
-local lsp_langs = {
+-- Languages in use: TS/JS, PHP, Python, SQL, Lua (config), plus Docker/YAML/JSON/Markdown/Bash
+local lsp_servers = {
 	"bashls",
-	"clangd",
 	"cssls",
-	"cssmodules_ls",
-	"css_variables",
 	"docker_compose_language_service",
 	"dockerls",
 	"eslint",
 	"html",
-	"intelephense",
-	"jedi_language_server",
+	"intelephense", -- PHP (premium features unlock with a licence in ~/intelephense/licence.txt)
 	"jsonls",
 	"lua_ls",
-	"marksman",
-	"pest_ls",
-	"phpactor",
-	"pyright",
+	"marksman", -- Markdown
+	"pyright", -- Python
 	"sqlls",
-	"svelte",
-	"tailwindcss",
 	"ts_ls",
 	"yamlls",
 }
 
-local lsp_formatters_linters_debuggers = {
-	--formatters
-	"prettier", --Angular, JS, TS, CSS, FLow, GraphQL, JSON, HTML, JSX, MD, SCSS, VUUE, YAML
-	"stylua", -- Lua, Luau
-	"isort", -- Python, sorts imports alphabetically
-	"black", -- Python
-	"blade-formatter", --Laravel Blade
-	--linters
-	"pylint", --Python
-	"eslint_d", -- TS, JS
-	"markdownlint", -- MD
-	"yamllint", --yaml
-	"jsonlint", --JSON
-	"quick_lint_js", --JS, TS "Faster" than eslint
-	--debuggers
-	"bash-debug-adapter", --Bash
-	"chrome-debug-adapter", --JS, TS with chrome
-	"debugpy", --python
-	--"delve", --Go debugger
-	--"js-debug-adapter", -- VSCode debugger for JS and TS
-	"php-debug-adapter", --PHP
+local tools = {
+	-- formatters (used by conform.nvim)
+	"prettier",
+	"stylua",
+	"isort",
+	"black",
+	"php-cs-fixer",
+	-- linters (used by nvim-lint)
+	"pylint",
+	"eslint_d",
+	"markdownlint",
+	"yamllint",
+	-- debug adapters (used by nvim-dap)
+	"bash-debug-adapter",
+	"js-debug-adapter",
+	"debugpy",
+	"php-debug-adapter",
 }
 
 return {
 	"neovim/nvim-lspconfig",
 	event = { "BufReadPre", "BufNewFile" },
+	cmd = { "Mason", "LspInfo", "LspInstall", "LspStart" },
 	dependencies = {
-		"mason-org/mason.nvim",
-		"mason-org/mason-lspconfig.nvim",
+		"williamboman/mason.nvim",
+		"williamboman/mason-lspconfig.nvim",
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
 		"hrsh7th/cmp-nvim-lsp",
 		{ "antosha417/nvim-lsp-file-operations", config = true },
-		{ "folke/neodev.nvim", opts = {} },
+		{ "folke/lazydev.nvim", ft = "lua", opts = {} },
 	},
 	config = function()
-		require("mason-lspconfig").setup({
-			ensure_installed = lsp_langs,
-			automatic_enable = lsp_langs,
-		})
-		require("mason-tool-installer").setup({
-			ensure_installed = lsp_formatters_linters_debuggers,
+		require("mason").setup({
+			ui = {
+				border = "rounded",
+				icons = { package_installed = "✓", package_pending = "➜", package_uninstalled = "✗" },
+			},
 		})
 
-		local lspconfig = require("lspconfig")
-		local cmp_nvim_lsp = require("cmp_nvim_lsp")
-		local keymap = vim.keymap
+		-- Settings shared by every server (nvim 0.11+ native LSP config)
+		vim.lsp.config("*", {
+			capabilities = require("cmp_nvim_lsp").default_capabilities(),
+		})
+		vim.lsp.config("lua_ls", {
+			settings = {
+				Lua = {
+					diagnostics = { globals = { "vim" } },
+					completion = { callSnippet = "Replace" },
+				},
+			},
+		})
+
+		vim.lsp.config("intelephense", {
+			settings = {
+				intelephense = {
+					environment = { phpVersion = "8.5.0" }, -- matches the projects' composer.json
+					files = { maxSize = 5000000 },
+				},
+			},
+		})
+
+		-- Installs the servers and enables them with vim.lsp.enable()
+		require("mason-lspconfig").setup({
+			ensure_installed = lsp_servers,
+			-- stylua is installed as a formatter for conform; don't also start it as an LSP
+			automatic_enable = { exclude = { "stylua" } },
+		})
+		require("mason-tool-installer").setup({ ensure_installed = tools })
 
 		vim.api.nvim_create_autocmd("LspAttach", {
 			group = vim.api.nvim_create_augroup("UserLspConfig", {}),
 			callback = function(ev)
-				local opts = { buffer = ev.buf, silent = true }
-
-				-- set keybinds
-				opts.desc = "Show LSP references"
-				keymap.set("n", "gR", "<cmd>Telescope lsp_references<CR>", opts) -- show definition, references
-
-				opts.desc = "Go to declaration"
-				keymap.set("n", "gD", vim.lsp.buf.declaration, opts) -- go to declaration
-
-				opts.desc = "Show LSP definitions"
-				keymap.set("n", "gd", "<cmd>Telescope lsp_definitions<CR>", opts) -- show lsp definitions
-
-				opts.desc = "Show LSP implementations"
-				keymap.set("n", "gi", "<cmd>Telescope lsp_implementations<CR>", opts) -- show lsp implementations
-
-				opts.desc = "Show LSP type definitions"
-				keymap.set("n", "gt", "<cmd>Telescope lsp_type_definitions<CR>", opts) -- show lsp type definitions
-
-				opts.desc = "See available code actions"
-				keymap.set({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, opts) -- see available code actions, in visual mode will apply to selection
-
-				opts.desc = "Smart rename"
-				keymap.set("n", "<leader>rn", vim.lsp.buf.rename, opts) -- smart rename
-
-				opts.desc = "Show buffer diagnostics"
-				keymap.set("n", "<leader>D", "<cmd>Telescope diagnostics bufnr=0<CR>", opts) -- show  diagnostics for file
-
-				--opts.desc = "Show line diagnostics"
-				--keymap.set("n", "<leader>d", vim.diagnostic.open_float, opts) -- show diagnostics for line
-
-				opts.desc = "Go to previous diagnostic"
-				keymap.set("n", "[d", vim.diagnostic.goto_prev, opts) -- jump to previous diagnostic in buffer
-
-				opts.desc = "Go to next diagnostic"
-				keymap.set("n", "]d", vim.diagnostic.goto_next, opts) -- jump to next diagnostic in buffer
-
-				opts.desc = "Show documentation for what is under cursor"
-				keymap.set("n", "K", vim.lsp.buf.hover, opts) -- show documentation for what is under cursor
-
-				opts.desc = "Restart LSP"
-				keymap.set("n", "<leader>rs", ":LspRestart<CR>", opts) -- mapping to restart lsp if necessary
+				local map = function(mode, lhs, rhs, desc)
+					vim.keymap.set(mode, lhs, rhs, { buffer = ev.buf, silent = true, desc = desc })
+				end
+				map("n", "gR", "<cmd>Telescope lsp_references<CR>", "LSP references")
+				map("n", "gD", vim.lsp.buf.declaration, "Go to declaration")
+				map("n", "gd", "<cmd>Telescope lsp_definitions<CR>", "LSP definitions")
+				map("n", "gi", "<cmd>Telescope lsp_implementations<CR>", "LSP implementations")
+				map("n", "gt", "<cmd>Telescope lsp_type_definitions<CR>", "LSP type definitions")
+				map("n", "<leader>ls", "<cmd>Telescope lsp_document_symbols<CR>", "Document symbols")
+				map("n", "<leader>lS", "<cmd>Telescope lsp_dynamic_workspace_symbols<CR>", "Workspace symbols")
+				map({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, "Code actions")
+				map("n", "<leader>rn", vim.lsp.buf.rename, "Rename symbol")
+				map("n", "<leader>D", "<cmd>Telescope diagnostics bufnr=0<CR>", "Buffer diagnostics")
+				map("n", "[d", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous diagnostic")
+				map("n", "]d", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
+				map("n", "K", function() vim.lsp.buf.hover({ border = "rounded" }) end, "Documentation under cursor")
+				map("n", "<leader>rs", "<cmd>LspRestart<CR>", "Restart LSP")
 			end,
 		})
 
-		-- Change the Diagnostic symbols in the sign column (gutter)
-		-- (not in youtube nvim video)
-		local signs = { Error = " ", Warn = " ", Hint = "󰠠 ", Info = " " }
-		for type, icon in pairs(signs) do
-			local hl = "DiagnosticSign" .. type
-			vim.fn.sign_define(hl, { text = icon, texthl = hl, numhl = "" })
-		end
+		vim.diagnostic.config({
+			signs = {
+				text = {
+					[vim.diagnostic.severity.ERROR] = " ",
+					[vim.diagnostic.severity.WARN] = " ",
+					[vim.diagnostic.severity.HINT] = "󰠠 ",
+					[vim.diagnostic.severity.INFO] = " ",
+				},
+			},
+			virtual_text = { prefix = "●" },
+			update_in_insert = false,
+			underline = true,
+			severity_sort = true,
+			float = {
+				focusable = false,
+				style = "minimal",
+				border = "rounded",
+				source = true,
+				header = "",
+				prefix = "",
+			},
+		})
 	end,
 }
