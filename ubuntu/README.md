@@ -32,7 +32,7 @@ cargo install git-delta difftastic tree-sitter-cli
 
 ## .bashrc
 
-- [oh-my-posh](https://ohmyposh.dev/) with `.ohmybash.omp.json` (still the original colors, not Catppuccin)
+- [oh-my-posh](https://ohmyposh.dev/) with `.ohmybash.omp.json` (Catppuccin palette, same file as macOS)
 
 ```bash
 # INSTALL into /usr/local/bin , use sudo su
@@ -166,7 +166,7 @@ Codesnap saves to `~/Documents/code_screenshots/`.
 |---|---|
 | nvim | Catppuccin Mocha (`colorschemes.lua`) |
 | tmux | Catppuccin Mocha (`.tmux.catppuccin.conf`), transparent |
-| oh-my-posh | original colors (macOS uses a Catppuccin palette) |
+| oh-my-posh | Catppuccin Mocha palette (`.ohmybash.omp.json`) |
 | Ghostty | Catppuccin Mocha, translucent |
 | WezTerm | `mirage` |
 | Zed | Duskfox |
