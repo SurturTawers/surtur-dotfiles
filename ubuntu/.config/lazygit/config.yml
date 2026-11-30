@@ -1,0 +1,19 @@
+# Read from ~/.config/lazygit/config.yml (Linux default, no LG_CONFIG_FILE needed).
+# Same setup as macos/.config/lazygit/config.yml, written for lazygit 0.56 ("pagers";
+# newer lazygit on macOS calls it "diffRenderers").
+gui:
+  nerdFontsVersion: "3"
+  sidePanelWidth: 0.25
+  showDivergenceFromBaseBranch: arrowAndNumber
+git:
+  # cycle with | (reverse with \)
+  pagers:
+    - colorArg: always
+      pager: delta --dark --paging=never --line-numbers
+    - colorArg: always
+      pager: delta --dark --paging=never --side-by-side --line-numbers
+    - externalDiffCommand: difft --color=always
+os:
+  # From nvim's lazygit (<leader>lg), `e` opens the file in that same nvim instead of
+  # nesting a second one; from a plain shell it just starts nvim.
+  editPreset: "nvim-remote"
