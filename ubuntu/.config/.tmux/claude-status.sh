@@ -8,10 +8,24 @@
 #   claude-status.sh done      finished its turn, ready for review    (Stop)
 #   claude-status.sh clear     session started/ended                  (SessionStart/SessionEnd)
 #
-# Does nothing outside tmux. Always exits 0 so it can never block Claude.
+# Does nothing outside tmux (unless the session is attached from a tmux pane, see below).
+# Always exits 0 so it can never block Claude.
 
-[ -n "$TMUX_PANE" ] || exit 0
 command -v tmux >/dev/null 2>&1 || exit 0
+
+# Sessions run by Claude's background daemon and viewed with `claude attach <id>` from a tmux
+# pane fire their hooks outside tmux (no TMUX_PANE). Find the pane through the session id the
+# hook gets on stdin: the pane whose tty runs `claude attach <first 8 chars of the id>`.
+if [ -z "$TMUX_PANE" ] && [ ! -t 0 ]; then
+  sid=$(sed -n 's/.*"session_id" *: *"\([0-9a-f-]*\)".*/\1/p' | head -n1)
+  short=$(printf '%s' "$sid" | cut -c1-8)
+  if [ -n "$short" ]; then
+    tty=$(ps -eo tty=,args= | awk -v id="$short" '$2 ~ /claude$/ && $3 == "attach" && index($4, id) == 1 { print $1; exit }')
+    [ -n "$tty" ] && [ "$tty" != "?" ] &&
+      TMUX_PANE=$(tmux list-panes -a -F '#{pane_tty} #{pane_id}' 2>/dev/null | awk -v t="/dev/$tty" '$1 == t { print $2; exit }')
+  fi
+fi
+[ -n "$TMUX_PANE" ] || exit 0
 
 get_state() { tmux show-options -wqv -t "$TMUX_PANE" @claude_state 2>/dev/null; }
 set_state() { tmux set-option -wq -t "$TMUX_PANE" @claude_state "$1" 2>/dev/null; }
