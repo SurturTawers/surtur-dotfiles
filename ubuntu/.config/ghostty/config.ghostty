@@ -1,0 +1,25 @@
+# Ghostty config (Ubuntu). Same base as macos/.config/ghostty/config.ghostty, sized like the
+# Ubuntu wezterm.lua (smaller screen: font 9 instead of 12, no padding, translucent).
+# Validate: ghostty +validate-config    Reload: ctrl+shift+,
+
+# --- Look ---
+# Catppuccin like nvim/tmux (wezterm used "Mirage", also available: theme = Mirage)
+theme = Catppuccin Mocha
+font-family = JetBrainsMono Nerd Font Mono
+font-size = 9
+# wezterm: window_padding all 0
+window-padding-x = 0
+window-padding-y = 0
+# wezterm: window_background_opacity = 0.83 (tmux keeps bg=default, so it shows through)
+background-opacity = 0.83
+# tmux handles tabs/splits; the tab bar only appears with 2+ tabs (wezterm: hide_tab_bar_if_only_one_tab)
+window-show-tab-bar = auto
+mouse-hide-while-typing = true
+
+# --- Keys ---
+# Newline in Claude Code (also works inside tmux), same as wezterm's shift+enter
+keybind = shift+enter=text:\n
+
+# --- Shell / ssh ---
+# Direct ssh (outside tmux) falls back to TERM=xterm-256color on servers without Ghostty's terminfo
+shell-integration-features = ssh-env

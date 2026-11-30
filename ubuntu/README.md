@@ -114,6 +114,13 @@ re-saves your sessions). Use a plugin-free copy on its own socket:
 
 ## .config
 
+### GHOSTTY
+
+- [ghostty](https://ghostty.org/docs/install/binary) 1.3+, config in `.config/ghostty/config.ghostty`
+- Same base as macOS (Catppuccin Mocha, JetBrainsMono Nerd Font Mono, `shift+enter` newline) but sized like the
+  Ubuntu WezTerm: font 9 (macOS: 12), no padding, `background-opacity = 0.83`
+- Validate with `ghostty +validate-config`, reload with `ctrl+shift+,`
+
 ### WEZTERM
 
 - [wezterm](https://wezfurlong.org/wezterm/index.html), color scheme `mirage`, `shift+enter` sends a newline
@@ -160,6 +167,7 @@ Codesnap saves to `~/Documents/code_screenshots/`.
 | nvim | Catppuccin Mocha (`colorschemes.lua`) |
 | tmux | Catppuccin Mocha (`.tmux.catppuccin.conf`), transparent |
 | oh-my-posh | original colors (macOS uses a Catppuccin palette) |
+| Ghostty | Catppuccin Mocha, translucent |
 | WezTerm | `mirage` |
 | Zed | Duskfox |
 
