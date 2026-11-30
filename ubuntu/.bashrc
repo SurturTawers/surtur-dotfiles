@@ -146,10 +146,6 @@ command -v oh-my-posh >/dev/null && eval "$(oh-my-posh init bash --config ~/.ohm
 # Load Angular CLI autocompletion (only if the Angular CLI is installed)
 command -v ng >/dev/null && source <(ng completion script)
 
-# API keys, read from files outside the repo
-[ -r "$HOME/.openapitoken" ] && export OPENAI_API_KEY="$(<"$HOME/.openapitoken")"
-[ -r "$HOME/.geminiapitoken" ] && export GEMINI_API_KEY="$(<"$HOME/.geminiapitoken")"
-
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
 # User binaries (Antigravity CLI, ...)
